@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Order Manager</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f4f0; min-height: 100vh; padding: 16px; color: #1a1a1a; }
+.app { max-width: 480px; margin: 0 auto; padding-bottom: 24px; }
+
+.header { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 12px; border: 0.5px solid #e0ddd5; text-align: center; }
+.header h1 { font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+.guest-count { font-size: 52px; font-weight: 700; line-height: 1; color: #1a1a1a; }
+.guest-label { font-size: 13px; color: #888; margin-top: 4px; }
+
+.section { background: #fff; border-radius: 16px; padding: 14px 14px 10px; margin-bottom: 12px; border: 0.5px solid #e0ddd5; }
+.section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.section-title-input { flex: 1; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #888; border: none; background: transparent; outline: none; padding: 2px 0; }
+.section-title-input:focus { color: #444; border-bottom: 1px solid #ccc; }
+.btn-del-section { background: none; border: none; cursor: pointer; font-size: 16px; color: #ddd; padding: 2px 4px; line-height: 1; transition: color 0.15s; }
+.btn-del-section:hover { color: #c0392b; }
+
+.item-row { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; margin-bottom: 6px; border: 1.5px solid transparent; transition: background 0.2s, border-color 0.2s; }
+.item-row.active { background: #eafaf3; border-color: #a3e4c1; }
+.item-name-input { flex: 1; font-size: 15px; font-weight: 500; color: #1a1a1a; border: none; background: transparent; outline: none; padding: 2px 4px; border-radius: 6px; min-width: 0; }
+.item-name-input:focus { background: #f0f0ec; }
+.item-row.active .item-name-input { color: #1a7a4a; }
+.counter { display: flex; align-items: center; flex-shrink: 0; }
+.btn-c { width: 38px; height: 38px; border: none; border-radius: 9px; font-size: 21px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s, transform 0.1s; line-height: 1; }
+.btn-c:active { transform: scale(0.90); }
+.btn-plus { background: #2ecc71; color: #fff; }
+.btn-plus:hover { background: #27b864; }
+.btn-minus { background: #f0ede6; color: #888; }
+.btn-minus:hover { background: #e5e0d8; }
+.btn-minus.has-val { background: #ffe0df; color: #c0392b; }
+.count-num { min-width: 36px; text-align: center; font-size: 19px; font-weight: 700; }
+.item-row.active .count-num { color: #1a7a4a; }
+.btn-del-item { background: none; border: none; cursor: pointer; color: #ddd; font-size: 17px; padding: 4px; line-height: 1; transition: color 0.15s; flex-shrink: 0; }
+.btn-del-item:hover { color: #c0392b; }
+
+.btn-add-item { display: flex; align-items: center; gap: 6px; margin-top: 4px; background: none; border: 1px dashed #ccc; border-radius: 9px; padding: 7px 12px; font-size: 13px; color: #aaa; cursor: pointer; width: 100%; transition: border-color 0.15s, color 0.15s; }
+.btn-add-item:hover { border-color: #2ecc71; color: #1a7a4a; }
+.btn-add-section { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px; background: #fff; border: 1px dashed #ccc; border-radius: 14px; font-size: 14px; color: #aaa; cursor: pointer; margin-bottom: 12px; transition: border-color 0.15s, color 0.15s; }
+.btn-add-section:hover { border-color: #4a90e2; color: #4a90e2; }
+
+.summary { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 0.5px solid #e0ddd5; }
+.summary-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.summary-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #aaa; }
+.btn-copy { display: flex; align-items: center; gap: 5px; background: #f0f8ff; border: 1px solid #b8d9f5; border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 600; color: #2176b8; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.btn-copy:hover { background: #dceefa; }
+.btn-copy:active { transform: scale(0.96); }
+.btn-copy.copied { background: #eafaf3; border-color: #a3e4c1; color: #1a7a4a; }
+.summary-text { font-size: 14px; color: #444; line-height: 2; }
+.pill { display: inline-block; background: #eafaf3; color: #1a7a4a; font-weight: 600; border-radius: 6px; padding: 1px 8px; margin: 2px 2px; font-size: 13px; }
+.pill.zero { background: #f4f4f0; color: #bbb; font-weight: 400; }
+.summary-empty { color: #ccc; font-style: italic; font-size: 14px; }
+
+.bottom-row { display: flex; gap: 10px; }
+.btn-reset { flex: 1; padding: 14px; background: #fff0ef; color: #c0392b; border: 1.5px solid #fbc4c2; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.btn-reset:hover { background: #ffe4e2; }
+.btn-change-pass { padding: 14px 16px; background: #f5f0ff; color: #7c3aed; border: 1.5px solid #d8b4fe; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+.btn-change-pass:hover { background: #ede9fe; }
+
+/* Modal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+.modal-overlay.visible { display: flex; }
+.modal { background: #fff; border-radius: 20px; padding: 28px 24px 22px; width: 100%; max-width: 340px; box-shadow: 0 12px 40px rgba(0,0,0,0.18); animation: modalIn 0.18s ease; }
+@keyframes modalIn { from { transform: scale(0.93) translateY(10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.modal p { font-size: 13px; color: #888; margin-bottom: 18px; line-height: 1.5; }
+.modal-input-wrap { position: relative; margin-bottom: 10px; }
+.modal-input { width: 100%; border: 1.5px solid #e0ddd5; border-radius: 10px; padding: 12px 44px 12px 14px; font-size: 16px; outline: none; letter-spacing: 3px; transition: border-color 0.15s; }
+.modal-input:focus { border-color: #7c3aed; }
+.modal-input.error { border-color: #e74c3c; animation: shake 0.3s ease; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+.modal-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #bbb; font-size: 18px; padding: 4px; line-height: 1; }
+.modal-eye:hover { color: #666; }
+.modal-error { font-size: 12px; color: #e74c3c; margin-bottom: 12px; min-height: 16px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 4px; }
+.modal-btn { flex: 1; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: background 0.15s, transform 0.1s; }
+.modal-btn:active { transform: scale(0.97); }
+.modal-btn.primary { background: #7c3aed; color: #fff; }
+.modal-btn.primary:hover { background: #6d28d9; }
+.modal-btn.primary.danger { background: #e74c3c; }
+.modal-btn.primary.danger:hover { background: #c0392b; }
+.modal-btn.secondary { background: #f4f4f0; color: #555; }
+.modal-btn.secondary:hover { background: #e8e8e4; }
+.modal-divider { height: 1px; background: #f0ede6; margin: 14px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>🍽 Food Order Manager</h1>
+    <div class="guest-count" id="totalCount">0</div>
+    <div class="guest-label">total orders</div>
+  </div>
+
+  <div id="categoriesContainer"></div>
+
+  <button class="btn-add-section" onclick="addCategory()">＋ Add category</button>
+
+  <div class="summary">
+    <div class="summary-top">
+      <div class="summary-label">Final Note</div>
+      <button class="btn-copy" id="copyBtn" onclick="copyNote()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy
+      </button>
+    </div>
+    <div class="summary-text" id="summaryText"><span class="summary-empty">No orders yet</span></div>
+  </div>
+
+  <div class="bottom-row">
+    <button class="btn-reset" onclick="openResetModal()">↺ Reset All Orders</button>
+    <button class="btn-change-pass" onclick="openChangePassModal()">🔑 Passcode</button>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h2>🔒 Reset All Orders</h2>
+    <p>Enter your passcode to reset all order counts to zero. This cannot be undone.</p>
+    <div class="modal-input-wrap">
+      <input class="modal-input" id="resetPassInput" type="password" inputmode="numeric" maxlength="20" placeholder="Enter passcode" autocomplete="off" oninput="clearModalError('resetError')" onkeydown="if(event.key==='Enter')confirmReset()" />
+      <button class="modal-eye" onclick="toggleEye('resetPassInput', this)">👁</button>
+    </div>
+    <div class="modal-error" id="resetError"></div>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeModal('resetModal')">Cancel</button>
+      <button class="modal-btn primary danger" onclick="confirmReset()">Reset Orders</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Passcode Modal -->
+<div class="modal-overlay" id="changePassModal">
+  <div class="modal">
+    <h2>🔑 Change Passcode</h2>
+    <p>Enter your current passcode, then set a new one.</p>
+    <div class="modal-input-wrap">
+      <input class="modal-input" id="oldPassInput" type="password" maxlength="20" placeholder="Current passcode" autocomplete="off" oninput="clearModalError('changeError')" onkeydown="if(event.key==='Enter')document.getElementById('newPassInput').focus()" />
+      <button class="modal-eye" onclick="toggleEye('oldPassInput', this)">👁</button>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="modal-input-wrap">
+      <input class="modal-input" id="newPassInput" type="password" maxlength="20" placeholder="New passcode" autocomplete="new-password" oninput="clearModalError('changeError')" onkeydown="if(event.key==='Enter')document.getElementById('confirmPassInput').focus()" />
+      <button class="modal-eye" onclick="toggleEye('newPassInput', this)">👁</button>
+    </div>
+    <div class="modal-input-wrap" style="margin-top:8px">
+      <input class="modal-input" id="confirmPassInput" type="password" maxlength="20" placeholder="Confirm new passcode" autocomplete="new-password" oninput="clearModalError('changeError')" onkeydown="if(event.key==='Enter')confirmChangePass()" />
+      <button class="modal-eye" onclick="toggleEye('confirmPassInput', this)">👁</button>
+    </div>
+    <div class="modal-error" id="changeError"></div>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" onclick="closeModal('changePassModal')">Cancel</button>
+      <button class="modal-btn primary" onclick="confirmChangePass()">Update Passcode</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'foodOrderManager_v1';
+const PASS_KEY = 'foodOrderManager_passcode';
+const DEFAULT_PASS = '1234';
+
+let uid = 0;
+
+// ── LocalStorage helpers ──────────────────────────────────────────────────────
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // sync uid to avoid collisions
+      const maxId = Math.max(0, ...saved.categories.flatMap(c => [c.id, ...c.items.map(i => i.id)]));
+      uid = maxId;
+      return saved;
+    }
+  } catch(e) {}
+  return null;
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function getPasscode() {
+  return localStorage.getItem(PASS_KEY) || DEFAULT_PASS;
+}
+
+function setPasscode(p) {
+  localStorage.setItem(PASS_KEY, p);
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const defaultState = {
+  categories: [
+    {
+      id: ++uid, name: 'Soups',
+      items: [
+        { id: ++uid, name: 'Soup A', count: 0 },
+        { id: ++uid, name: 'Soup B', count: 0 }
+      ]
+    },
+    {
+      id: ++uid, name: 'Starters',
+      items: [
+        { id: ++uid, name: 'Veg', count: 0 },
+        { id: ++uid, name: 'Non-Veg', count: 0 }
+      ]
+    }
+  ]
+};
+
+const state = loadState() || defaultState;
+
+// ── Core logic ────────────────────────────────────────────────────────────────
+function total() {
+  return state.categories.flatMap(c => c.items).reduce((s, i) => s + i.count, 0);
+}
+
+function change(catId, itemId, delta) {
+  const cat = state.categories.find(c => c.id === catId);
+  const item = cat.items.find(i => i.id === itemId);
+  item.count = Math.max(0, item.count + delta);
+  renderItemRow(catId, item);
+  renderHeader();
+  renderSummary();
+  saveState();
+}
+
+function addCategory() {
+  state.categories.push({ id: ++uid, name: 'New Category', items: [] });
+  renderCategories();
+  saveState();
+}
+
+function deleteCategory(catId) {
+  const idx = state.categories.findIndex(c => c.id === catId);
+  if (idx !== -1) state.categories.splice(idx, 1);
+  renderCategories();
+  renderHeader();
+  renderSummary();
+  saveState();
+}
+
+function addItem(catId) {
+  const cat = state.categories.find(c => c.id === catId);
+  cat.items.push({ id: ++uid, name: 'New Item', count: 0 });
+  renderCategoryItems(catId);
+  saveState();
+}
+
+function deleteItem(catId, itemId) {
+  const cat = state.categories.find(c => c.id === catId);
+  cat.items = cat.items.filter(i => i.id !== itemId);
+  renderCategoryItems(catId);
+  renderHeader();
+  renderSummary();
+  saveState();
+}
+
+function renameCategory(catId, val) {
+  state.categories.find(c => c.id === catId).name = val;
+  renderSummary();
+  saveState();
+}
+
+function renameItem(catId, itemId, val) {
+  const cat = state.categories.find(c => c.id === catId);
+  cat.items.find(i => i.id === itemId).name = val;
+  renderSummary();
+  saveState();
+}
+
+function resetAll() {
+  state.categories.forEach(c => c.items.forEach(i => i.count = 0));
+  renderCategories();
+  renderHeader();
+  renderSummary();
+  saveState();
+}
+
+// ── Passcode modal logic ──────────────────────────────────────────────────────
+function openResetModal() {
+  document.getElementById('resetPassInput').value = '';
+  document.getElementById('resetError').textContent = '';
+  document.getElementById('resetPassInput').className = 'modal-input';
+  showModal('resetModal');
+  setTimeout(() => document.getElementById('resetPassInput').focus(), 80);
+}
+
+function confirmReset() {
+  const input = document.getElementById('resetPassInput');
+  const val = input.value;
+  if (val === getPasscode()) {
+    closeModal('resetModal');
+    resetAll();
+  } else {
+    showModalError('resetError', 'Incorrect passcode. Please try again.');
+    input.className = 'modal-input error';
+    input.value = '';
+    setTimeout(() => { input.className = 'modal-input'; }, 400);
+  }
+}
+
+function openChangePassModal() {
+  ['oldPassInput','newPassInput','confirmPassInput'].forEach(id => {
+    document.getElementById(id).value = '';
+    document.getElementById(id).className = 'modal-input';
+  });
+  document.getElementById('changeError').textContent = '';
+  showModal('changePassModal');
+  setTimeout(() => document.getElementById('oldPassInput').focus(), 80);
+}
+
+function confirmChangePass() {
+  const oldVal = document.getElementById('oldPassInput').value;
+  const newVal = document.getElementById('newPassInput').value;
+  const confirmVal = document.getElementById('confirmPassInput').value;
+
+  if (oldVal !== getPasscode()) {
+    showModalError('changeError', 'Current passcode is incorrect.');
+    shakeInput('oldPassInput');
+    return;
+  }
+  if (newVal.length < 4) {
+    showModalError('changeError', 'New passcode must be at least 4 characters.');
+    shakeInput('newPassInput');
+    return;
+  }
+  if (newVal !== confirmVal) {
+    showModalError('changeError', 'New passcodes do not match.');
+    shakeInput('confirmPassInput');
+    return;
+  }
+  setPasscode(newVal);
+  closeModal('changePassModal');
+  showToast('Passcode updated successfully!');
+}
+
+function showModal(id) {
+  document.getElementById(id).classList.add('visible');
+  document.addEventListener('keydown', handleEscape);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('visible');
+  document.removeEventListener('keydown', handleEscape);
+}
+
+function handleEscape(e) {
+  if (e.key === 'Escape') {
+    ['resetModal','changePassModal'].forEach(id => {
+      document.getElementById(id).classList.remove('visible');
+    });
+    document.removeEventListener('keydown', handleEscape);
+  }
+}
+
+// Close modal on overlay click
+['resetModal','changePassModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) closeModal(id);
+  });
+});
+
+function showModalError(errId, msg) {
+  document.getElementById(errId).textContent = msg;
+}
+
+function clearModalError(errId) {
+  document.getElementById(errId).textContent = '';
+}
+
+function shakeInput(inputId) {
+  const el = document.getElementById(inputId);
+  el.className = 'modal-input error';
+  el.value = '';
+  setTimeout(() => { el.className = 'modal-input'; el.focus(); }, 400);
+}
+
+function toggleEye(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    input.type = 'password';
+    btn.textContent = '👁';
+  }
+}
+
+// ── Toast notification ────────────────────────────────────────────────────────
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;opacity:0;transition:opacity 0.2s;pointer-events:none;white-space:nowrap;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+}
+
+// ── Copy note ─────────────────────────────────────────────────────────────────
+function buildNoteText() {
+  const all = state.categories.flatMap(c => c.items).filter(i => i.count > 0);
+  if (all.length === 0) return '';
+  return all.map(i => i.name + ': ' + i.count).join(' | ');
+}
+
+function copyNote() {
+  const text = buildNoteText();
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.className = 'btn-copy copied';
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+    setTimeout(() => {
+      btn.className = 'btn-copy';
+      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy';
+    }, 2000);
+  });
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderHeader() {
+  document.getElementById('totalCount').textContent = total();
+}
+
+function renderSummary() {
+  const el = document.getElementById('summaryText');
+  const all = state.categories.flatMap(c => c.items);
+  if (all.length === 0) { el.innerHTML = '<span class="summary-empty">No items added yet</span>'; return; }
+  const hasAny = all.some(i => i.count > 0);
+  if (!hasAny) { el.innerHTML = '<span class="summary-empty">No orders yet</span>'; return; }
+  el.innerHTML = all.map(i =>
+    `<span class="pill${i.count === 0 ? ' zero' : ''}">${escHtml(i.name)}: ${i.count}</span>`
+  ).join(' ');
+}
+
+function renderItemRow(catId, item) {
+  const row = document.getElementById('irow-' + item.id);
+  if (!row) return;
+  row.className = 'item-row' + (item.count > 0 ? ' active' : '');
+  row.querySelector('.count-num').textContent = item.count;
+  const mb = row.querySelector('.btn-minus');
+  mb.className = 'btn-c btn-minus' + (item.count > 0 ? ' has-val' : '');
+}
+
+function renderCategoryItems(catId) {
+  const cat = state.categories.find(c => c.id === catId);
+  const container = document.getElementById('items-' + catId);
+  if (!container) return;
+  container.innerHTML = cat.items.map(item => itemRowHTML(catId, item)).join('');
+}
+
+function renderCategories() {
+  const container = document.getElementById('categoriesContainer');
+  container.innerHTML = state.categories.map(cat => categoryHTML(cat)).join('');
+}
+
+function categoryHTML(cat) {
+  return `<div class="section" id="cat-${cat.id}">
+    <div class="section-header">
+      <input class="section-title-input" value="${escAttr(cat.name)}"
+        oninput="renameCategory(${cat.id}, this.value)"
+        placeholder="Category name" />
+      <button class="btn-del-section" onclick="deleteCategory(${cat.id})" title="Delete category">✕</button>
+    </div>
+    <div id="items-${cat.id}">${cat.items.map(item => itemRowHTML(cat.id, item)).join('')}</div>
+    <button class="btn-add-item" onclick="addItem(${cat.id})">＋ Add item</button>
+  </div>`;
+}
+
+function itemRowHTML(catId, item) {
+  const active = item.count > 0;
+  return `<div class="item-row${active ? ' active' : ''}" id="irow-${item.id}">
+    <input class="item-name-input" value="${escAttr(item.name)}"
+      oninput="renameItem(${catId}, ${item.id}, this.value)"
+      placeholder="Item name" />
+    <div class="counter">
+      <button class="btn-c btn-minus${active ? ' has-val' : ''}" onclick="change(${catId},${item.id},-1)">−</button>
+      <span class="count-num">${item.count}</span>
+      <button class="btn-c btn-plus" onclick="change(${catId},${item.id},1)">+</button>
+    </div>
+    <button class="btn-del-item" onclick="deleteItem(${catId},${item.id})" title="Remove item">✕</button>
+  </div>`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(s) {
+  return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+renderCategories();
+renderHeader();
+renderSummary();
+</script>
+</body>
+</html>
